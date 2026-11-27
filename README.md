@@ -44,10 +44,10 @@
   - `/sdcard/Pictures/Screenshots`（AOSP 原生截屏）
 - 任一目录有新图立刻输出完整路径，电脑端自动拉取。
 
-### 4. 零文件锁写入剪贴板 + 自动滚动留底 + 预加载提示音
-- 使用 `[System.IO.File]::ReadAllBytes` → `MemoryStream` → `Bitmap` → `Clipboard::SetImage` 写入剪贴板并立刻释放流与位图对象，避免占用本地文件句柄。
-- 每次同步后自动将留底目录裁剪至最新 `maxKeep` 张（默认 100 张），防止磁盘无限膨胀。
-- 启动时通过 `System.Media.SoundPlayer.Load()` 预加载 `.wav` 提示音到内存，同步完成即零延迟播放。
+### 4. 防剪贴板/粘贴卡顿：MTA 主线程 + 短命 STA 线程写入
+- **踩坑**：若 PowerShell 后台进程以 `-STA` 模式启动并在长期阻塞的主线程中调用 `System.Windows.Forms.Clipboard`，.NET 会创建隐藏顶层窗口（`.NET-BroadcastEventWindow`、`IME`）；由于主线程阻塞在 `ReadLine()` 无消息泵，这些窗口会进入假死状态（`SendMessageTimeout` 实测超时），导致其他应用（尤其是 Electron/IDE）执行 `Ctrl + V` 或触发系统广播消息时卡顿。
+- **解法**：主进程改用 **`-MTA`** 模式运行，不创建任何隐藏 WinForms/IME 窗口；仅在收到新截图时临时启动一个**短命后台 STA 线程**调用 `Clipboard.SetDataObject(bmp, true, 5, 50)`（强制刷入全局剪贴板并带冲突重试），写完立即销毁线程与窗口。同时通过 `MemoryStream` 读入图片并立刻释放句柄，避免占用本地留底文件。
+- 每次同步后自动将留底目录裁剪至最新 `maxKeep` 张（默认 100 张），启动时通过 `SoundPlayer.Load()` 预加载 `.wav` 提示音。
 
 ### 5. USB / Wi-Fi 无缝切换与断线自愈
 - **单实例互斥锁**：`System.Threading.Mutex` 防止重复启动。

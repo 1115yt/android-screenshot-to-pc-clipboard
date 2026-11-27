@@ -63,8 +63,38 @@ if (-not $adb) {
     exit 1
 }
 
-Add-Type -AssemblyName System.Windows.Forms
-Add-Type -AssemblyName System.Drawing
+Add-Type -ReferencedAssemblies @("System.Windows.Forms", "System.Drawing") -TypeDefinition @"
+using System;
+using System.Drawing;
+using System.IO;
+using System.Threading;
+using System.Windows.Forms;
+
+public static class SafeClipboardHelper {
+    public static void SetImageFromFile(string path) {
+        Exception threadEx = null;
+        Thread t = new Thread(() => {
+            try {
+                byte[] bytes = File.ReadAllBytes(path);
+                using (MemoryStream ms = new MemoryStream(bytes))
+                using (Image img = Image.FromStream(ms))
+                using (Bitmap bmp = new Bitmap(img)) {
+                    Clipboard.SetDataObject(bmp, true, 5, 50);
+                }
+            } catch (Exception ex) {
+                threadEx = ex;
+            }
+        });
+        t.SetApartmentState(ApartmentState.STA);
+        t.IsBackground = true;
+        t.Start();
+        t.Join();
+        if (threadEx != null) {
+            throw threadEx;
+        }
+    }
+}
+"@
 
 function Get-OnlineDevices {
     $lines = & $adb devices 2>$null
@@ -80,14 +110,7 @@ function Get-OnlineDevices {
 }
 
 function Set-ClipboardFromFile($path) {
-    $bytes = [System.IO.File]::ReadAllBytes($path)
-    $ms = New-Object System.IO.MemoryStream(,$bytes)
-    $img = [System.Drawing.Image]::FromStream($ms)
-    $bmp = New-Object System.Drawing.Bitmap($img)
-    $img.Dispose()
-    $ms.Dispose()
-    [System.Windows.Forms.Clipboard]::SetImage($bmp)
-    $bmp.Dispose()
+    [SafeClipboardHelper]::SetImageFromFile($path)
 }
 
 function Trim-SavedScreenshots {
