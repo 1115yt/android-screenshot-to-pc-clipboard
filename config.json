@@ -1,0 +1,11 @@
+{
+  "saveDir": ".\\screenshots",
+  "maxKeep": 100,
+  "adbPath": "",
+  "soundFile": "",
+  "pollIntervalSec": 0.2,
+  "watchDirs": [
+    "/sdcard/DCIM/Screenshots",
+    "/sdcard/Pictures/Screenshots"
+  ]
+}
