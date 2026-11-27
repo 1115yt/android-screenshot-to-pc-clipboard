@@ -1,23 +1,27 @@
 @echo off
 chcp 65001 >nul
-set "ADB=adb"
-where adb >nul 2>&1
-if errorlevel 1 (
+set "ADB="
+for /f "delims=" %%i in ('where adb 2^>nul') do (
+    if not defined ADB set "ADB=%%i"
+)
+if not defined ADB (
     if exist "%LOCALAPPDATA%\Android\Sdk\platform-tools\adb.exe" (
         set "ADB=%LOCALAPPDATA%\Android\Sdk\platform-tools\adb.exe"
-    ) else (
-        echo [ERROR] adb.exe not found in PATH or default Android SDK path.
-        pause
-        exit /b 1
     )
+)
+if not defined ADB (
+    echo [ERROR] adb.exe not found in PATH or default Android SDK path.
+    pause
+    exit /b 1
 )
 
 echo Enabling wireless ADB on TCP port 5555...
 "%ADB%" tcpip 5555
 timeout /t 2 /nobreak >nul
 
-for /f "tokens=2 delims= " %%a in ('"%ADB%" shell "ip -f inet addr show wlan0 | grep inet"') do (
-    for /f "tokens=1 delims=/" %%b in ("%%a") do set "PHONE_IP=%%b"
+set "PHONE_IP="
+for /f "usebackq delims=" %%i in (`powershell -NoProfile -Command "$out = & '%ADB%' shell 'ip -f inet addr show wlan0' 2>$null | Out-String; if ($out -match 'inet\s+(\d+\.\d+\.\d+\.\d+)/') { $Matches[1] }"`) do (
+    set "PHONE_IP=%%i"
 )
 
 if defined PHONE_IP (
