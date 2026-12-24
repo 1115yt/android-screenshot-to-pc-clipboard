@@ -4,6 +4,10 @@
   "adbPath": "",
   "soundFile": "",
   "pollIntervalSec": 0.2,
+  "heartbeatTimeoutSec": 35,
+  "targetUsbSerial": "",
+  "sendToRemoteDir": "/sdcard/Download/FromPC",
+  "sendToShortcutName": "手机 (无线ADB)",
   "watchDirs": [
     "/sdcard/DCIM/Screenshots",
     "/sdcard/Pictures/Screenshots"

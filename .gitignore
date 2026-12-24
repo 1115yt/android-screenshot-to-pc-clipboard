@@ -1,5 +1,6 @@
 phone_ip.txt
 watcher.log
 watcher.pid
+send_to_phone.log
 screenshots/
 *.wav
